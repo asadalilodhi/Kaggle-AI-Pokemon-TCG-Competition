@@ -98,3 +98,4 @@ if __name__ == "__main__":
     print("Testing Heuristic Agent vs Random in Best-of-3...")
     res = run_bo3_match(heuristic_agent, "random")
     print(f"Result: Winner P{res['bo3_winner']} with series score {res['series_score']}")
+

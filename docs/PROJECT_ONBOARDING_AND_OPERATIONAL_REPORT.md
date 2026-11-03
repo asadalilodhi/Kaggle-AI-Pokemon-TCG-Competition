@@ -263,3 +263,4 @@ To prevent code loss, overwritten branches, and merge conflicts, **all team memb
 * **Member 2 (Search Agent):** Implement determinization logic in `src/agents/search_agent/agent.py` to sample hypothetical hidden hands and simulate 1–2 turn rollouts.
 * **Member 3 (RL Agent):** Execute initial self-play training using `src/agents/rl_agent/train.py` to verify PyTorch gradient updates and verify reward convergence.
 * **Shared Evaluation:** Use `evaluation/tournament.py` to re-run the round-robin tournament after each PR merge and record win-rate trends for the Interim Demo presentation.
+

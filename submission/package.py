@@ -62,3 +62,4 @@ def package_submission(archive_name: str = "submission.tar.gz") -> Path:
 
 if __name__ == "__main__":
     package_submission()
+

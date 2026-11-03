@@ -53,3 +53,4 @@ if __name__ == "__main__":
         columns=["Random", "Heuristic", "Search", "RL"],
     )
     plot_win_rate_heatmap(dummy_df)
+

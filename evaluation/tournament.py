@@ -82,3 +82,4 @@ if __name__ == "__main__":
     parser.add_argument("--matches", type=int, default=2, help="Matches per agent pair")
     args = parser.parse_args()
     run_round_robin_tournament(matches_per_pair=args.matches)
+

@@ -28,3 +28,4 @@ if __name__ == "__main__":
     from src.env.local_runner import run_local_match
     result = run_local_match(random_agent, "random")
     print("Random baseline self-play result:", result)
+

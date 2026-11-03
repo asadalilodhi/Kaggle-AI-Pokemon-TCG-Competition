@@ -67,3 +67,4 @@ def agent(obs: dict[str, Any]) -> list[int]:
     scored.sort(key=lambda x: x[1], reverse=True)
     count = min(max_count, len(options))
     return [idx for idx, _ in scored[:count]]
+
