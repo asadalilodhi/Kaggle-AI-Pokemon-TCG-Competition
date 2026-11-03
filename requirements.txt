@@ -1,0 +1,7 @@
+kaggle-environments
+torch
+numpy
+pandas
+matplotlib
+seaborn
+
