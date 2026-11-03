@@ -1,0 +1,19 @@
+﻿# Byte-compiled / optimized / virtual environments
+__pycache__/
+*.py[cod]
+*.class
+.venv/
+venv/
+env/
+# Kaggle submissions & data caches
+*.tar.gz
+submission/dist/
+replays/
+logs/
+*.pth
+*.pt
+# OS / Editor files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
