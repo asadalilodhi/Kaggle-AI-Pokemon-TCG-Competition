@@ -55,7 +55,7 @@ def _parse_pokemon(poke_data: Any, is_active: bool = False) -> PokemonInfo:
         return PokemonInfo(is_active=is_active)
 
     if isinstance(poke_data, list):
-        if len(poke_data) == 0:
+        if len(poke_data) == 0 or poke_data[0] is None:
             return PokemonInfo(is_active=is_active)
         data = poke_data[0]
     elif isinstance(poke_data, dict):
@@ -63,10 +63,13 @@ def _parse_pokemon(poke_data: Any, is_active: bool = False) -> PokemonInfo:
     else:
         return PokemonInfo(is_active=is_active)
 
+    if not isinstance(data, dict):
+        return PokemonInfo(is_active=is_active)
+
     return PokemonInfo(
-        card_id=int(data.get("id", data.get("cardId", 0))),
-        hp=int(data.get("hp", data.get("currentHp", 0))),
-        max_hp=int(data.get("maxHp", data.get("hp", 0))),
+        card_id=int(data.get("id", data.get("cardId", 0)) or 0),
+        hp=int(data.get("hp", data.get("currentHp", 0)) or 0),
+        max_hp=int(data.get("maxHp", data.get("hp", 0)) or 0),
         energy_count=len(data.get("energy", []) or []),
         is_active=is_active,
     )
@@ -88,8 +91,8 @@ def extract_state_features(obs: dict[str, Any]) -> ParsedGameState:
     my_prizes = len(my_prize_data) if isinstance(my_prize_data, list) else int(my_prize_data or 6)
     opp_prizes = len(opp_prize_data) if isinstance(opp_prize_data, list) else int(opp_prize_data or 6)
 
-    my_bench = [_parse_pokemon(p, is_active=False) for p in (my_raw.get("bench") or [])]
-    opp_bench = [_parse_pokemon(p, is_active=False) for p in (opp_raw.get("bench") or [])]
+    my_bench = [_parse_pokemon(p, is_active=False) for p in (my_raw.get("bench") or []) if p is not None]
+    opp_bench = [_parse_pokemon(p, is_active=False) for p in (opp_raw.get("bench") or []) if p is not None]
 
     # Hand count (note: opponent's hand is hidden, so opp_raw['hand'] is None)
     my_hand = my_raw.get("hand") or []

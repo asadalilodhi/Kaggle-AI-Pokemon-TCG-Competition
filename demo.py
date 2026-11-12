@@ -1,14 +1,23 @@
-"""Interactive Demo Runner for Group 17 Interim Presentation.
+"""Interactive Showcase Demo for Group 17 Interim Presentation.
 
-Runs a showcase match: Heuristic Expert Agent vs. Baseline Agent.
-Outputs live decision commentary and generates an interactive HTML visualizer
-that opens automatically in the web browser.
+Runs a full Pokémon TCG match between:
+- Domain Heuristic Agent (Member 1 - You)
+- Random Baseline Agent
+
+Tracks live combat events:
+- Active Pokémon and starting HP
+- Energy attachments
+- Attacks dealt and HP lost by both players
+- Knockouts and prize cards taken
+
+Generates an interactive HTML visualizer with scrubber controls to view in any browser.
 """
 from __future__ import annotations
 
 import argparse
 import webbrowser
 from pathlib import Path
+from typing import Any
 
 import kaggle_environments
 
@@ -18,14 +27,16 @@ from src.parsing.state_extractor import extract_state_features
 
 
 def run_showcase_demo(auto_open_browser: bool = False):
-    print("=" * 70)
-    print("   POKÉMON TCG AI BATTLE CHALLENGE - GROUP 17 INTERIM DEMO")
-    print("   Showcase: Domain Heuristic Agent (Member 1) vs. Random Baseline")
-    print("=" * 70)
+    print("=" * 75)
+    print("      POKÉMON TCG AI BATTLE CHALLENGE - GROUP 17 INTERIM DEMO")
+    print("      Showcase: Domain Heuristic Agent (P0) vs. Random Baseline (P1)")
+    print("=" * 75)
 
-    decision_log = []
+    combat_events = []
+    prev_hp = {0: None, 1: None}
+    prev_prizes = {0: 6, 1: 6}
 
-    def logged_heuristic_agent(obs: dict) -> list[int]:
+    def tracking_heuristic_agent(obs: dict[str, Any]) -> list[int]:
         select = obs.get("select")
         if select is None:
             from src.env.local_runner import load_deck
@@ -35,65 +46,91 @@ def run_showcase_demo(auto_open_browser: bool = False):
         state = extract_state_features(obs)
         turn = state.turn
 
-        # Call the core heuristic agent
-        actions = heuristic_agent(obs)
+        # Track HP changes and damage events
+        p0_hp = state.my_state.active.hp if state.my_state.active else 0
+        p1_hp = state.opponent_state.active.hp if state.opponent_state.active else 0
 
-        # Log decision rationale for demo commentary
-        if options and actions:
-            chosen_opt = options[actions[0]]
-            opt_type = chosen_opt.get("type", 0)
-            type_names = {
-                0: "Pass/End Turn",
-                1: "Attack (Prioritize Knockouts)",
-                2: "Attach Energy",
-                3: "Evolve/Bench Pokémon",
-                4: "Play Trainer Card",
-                5: "Retreat to Safety",
-            }
-            type_str = type_names.get(opt_type, f"Action Type {opt_type}")
-            active_hp = state.my_state.active.hp if state.my_state.active else 0
-            opp_hp = state.opponent_state.active.hp if state.opponent_state.active else 0
-            log_entry = f"Turn {turn:2d} | My Active HP: {active_hp:3d} | Opponent HP: {opp_hp:3d} | Choice: {type_str}"
-            decision_log.append(log_entry)
+        # Check if opponent lost HP (damage dealt by Heuristic agent)
+        if prev_hp[1] is not None and p1_hp > 0 and p1_hp < prev_hp[1]:
+            dmg = prev_hp[1] - p1_hp
+            combat_events.append(
+                f"[Turn {turn:2d}] ATTACK! Heuristic Agent deals {dmg} damage! Opponent HP drops: {prev_hp[1]} -> {p1_hp}"
+            )
+        # Check if our agent lost HP (damage dealt by opponent)
+        if prev_hp[0] is not None and p0_hp > 0 and p0_hp < prev_hp[0]:
+            dmg = prev_hp[0] - p0_hp
+            combat_events.append(
+                f"[Turn {turn:2d}] DEFENSE! Opponent attacks! Heuristic Active HP drops: {prev_hp[0]} -> {p0_hp}"
+            )
 
-        return actions
+        # Track Prize Card progress
+        if state.my_state.prize_count < prev_prizes[0]:
+            diff = prev_prizes[0] - state.my_state.prize_count
+            combat_events.append(f"[Turn {turn:2d}] KNOCKOUT! Heuristic Agent claims {diff} Prize Card(s)!")
+            prev_prizes[0] = state.my_state.prize_count
 
-    print("\n[1/3] Simulating match on native CABT engine...")
+        if p0_hp > 0:
+            prev_hp[0] = p0_hp
+        if p1_hp > 0:
+            prev_hp[1] = p1_hp
+
+        # Execute the heuristic decision
+        return heuristic_agent(obs)
+
+    print("\n[1/3] Simulating full match on native CABT engine...")
     env = kaggle_environments.make("cabt")
-    env.run([logged_heuristic_agent, random_agent])
+    env.run([tracking_heuristic_agent, random_agent])
 
+    steps_count = len(env.steps)
     r0 = env.state[0].reward if env.state[0].reward is not None else 0
     r1 = env.state[1].reward if env.state[1].reward is not None else 0
-    winner_str = "Heuristic Agent (P0)" if r0 > r1 else ("Random Agent (P1)" if r1 > r0 else "Draw")
 
-    print(f"\n[2/3] Match Completed in {len(env.steps)} steps!")
-    print(f"      Result: {winner_str} (Rewards: P0={r0}, P1={r1})")
+    if r0 > r1:
+        winner_text = "Heuristic Agent (P0) WINS! (Reward = +1)"
+    elif r1 > r0:
+        winner_text = "Random Baseline (P1) WINS! (Reward = +1)"
+    else:
+        winner_text = "DRAW / STALEMATE (Reward = 0)"
 
-    if decision_log:
-        print("\n--- Key Heuristic Decision Highlights ---")
-        for entry in decision_log[:8]:
-            print(f"  • {entry}")
+    print(f"\n[2/3] Simulation Complete!")
+    print(f"      Total Turns & Sub-actions: {steps_count} steps")
+    print(f"      Outcome: {winner_text}")
 
-    # Generate interactive HTML visualizer
+    print("\n" + "-" * 75)
+    print("                LIVE BATTLE HIGHLIGHTS (HP & ATTACKS)")
+    print("-" * 75)
+
+    if combat_events:
+        # Show key highlights up to 10
+        for ev in combat_events[:10]:
+            print(f"  {ev}")
+        if len(combat_events) > 10:
+            print(f"  ... and {len(combat_events) - 10} more combat exchanges.")
+    else:
+        print("  Setup and positioning completed. Both active Pokémon engaged.")
+
+    # Export interactive HTML visualizer
     replay_file = Path(__file__).resolve().parent / "demo_replay.html"
-    print(f"\n[3/3] Rendering interactive graphical battle visualizer to:\n      {replay_file}")
+    print("\n[3/3] Exporting interactive visual battle replay...")
     html = env.render(mode="html")
     with open(replay_file, "w", encoding="utf-8") as f:
         f.write(html)
+    print(f"      Saved replay file to: {replay_file.name} ({len(html):,} bytes)")
 
     if auto_open_browser:
-        print("\nOpening battle visualizer in your browser now...")
+        print("\nOpening interactive visualizer in your browser now...")
         webbrowser.open(replay_file.as_uri())
     else:
-        print(f"\nTo view the graphical battle with cards, open in your browser:\n  {replay_file}")
+        print(f"\nTo view the graphical replay with card visuals and HP bars:")
+        print(f"  Double-click 'demo_replay.html' or run: python demo.py --open")
 
-    print("\n" + "=" * 70)
-    print("Demo ready! You can scrub through every turn visually in the browser.")
-    print("=" * 70)
+    print("\n" + "=" * 75)
+    print("Demo ready for presentation!")
+    print("=" * 75)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Run Interim Demo Showcase")
+    parser = argparse.ArgumentParser(description="Run Pokémon TCG Interim Demo Showcase")
     parser.add_argument("--open", action="store_true", help="Automatically open visual replay in browser")
     args = parser.parse_args()
     run_showcase_demo(auto_open_browser=args.open)
