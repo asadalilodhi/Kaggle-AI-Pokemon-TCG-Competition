@@ -1,10 +1,13 @@
-﻿# Byte-compiled / optimized / virtual environments
+# Byte-compiled / optimized
 __pycache__/
 *.py[cod]
 *.class
-.venv/
-venv/
-env/
+
+# Virtual environments (root only)
+/.venv/
+/venv/
+/env/
+
 # Kaggle submissions & data caches
 *.tar.gz
 submission/dist/
@@ -12,6 +15,7 @@ replays/
 logs/
 *.pth
 *.pt
+
 # OS / Editor files
 .vscode/
 .idea/
