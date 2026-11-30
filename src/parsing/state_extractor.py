@@ -49,19 +49,19 @@ class ParsedGameState:
     raw_options: list[dict[str, Any]] = field(default_factory=list)
 
 
-def _parse_pokemon(poke_data: Any, is_active: bool = False) -> PokemonInfo:
-    """Safely parse a pokemon dictionary or list from player data."""
-    if not poke_data:
-        return PokemonInfo(is_active=is_active)
+def _parse_pokemon(
+    poke_data: Any, is_active: bool = False
+) -> PokemonInfo | None:
 
     if isinstance(poke_data, list):
-        if len(poke_data) == 0:
-            return PokemonInfo(is_active=is_active)
+        if not poke_data:
+            return None
         data = poke_data[0]
-    elif isinstance(poke_data, dict):
-        data = poke_data
     else:
-        return PokemonInfo(is_active=is_active)
+        data = poke_data
+
+    if not isinstance(data, dict) or not data:
+        return None
 
     return PokemonInfo(
         card_id=int(data.get("id", data.get("cardId", 0))),
@@ -90,6 +90,9 @@ def extract_state_features(obs: dict[str, Any]) -> ParsedGameState:
 
     my_bench = [_parse_pokemon(p, is_active=False) for p in (my_raw.get("bench") or [])]
     opp_bench = [_parse_pokemon(p, is_active=False) for p in (opp_raw.get("bench") or [])]
+    
+    my_bench = [p for p in my_bench if p is not None]
+    opp_bench = [p for p in opp_bench if p is not None]
 
     # Hand count (note: opponent's hand is hidden, so opp_raw['hand'] is None)
     my_hand = my_raw.get("hand") or []
