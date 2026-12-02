@@ -3,8 +3,9 @@
     python -m src.agents.rl_agent.train --reward shaped --seed 0 --episodes 30000
 
 Opponents: random early on, then the heuristic agent mixed with frozen past
-snapshots of the learner (self-play). The best checkpoint is chosen by greedy
-win rate against the heuristic.
+snapshots of the learner (self-play). Saves best.npz (highest, noisy, training
+evaluation) and last.npz. Compare them with evaluation.rl_checkpoints, then copy
+the chosen one to best_model.npz in this folder.
 """
 from __future__ import annotations
 

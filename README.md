@@ -89,5 +89,12 @@ python -m evaluation.tournament --matches 10
 
 ### 5. Package Submission for Kaggle
 ```powershell
-python -m submission.package
+python -m submission.package --agent heuristic
+python -m submission.package --agent rl
+```
+
+### 6. Train the RL Agent
+See [results](docs/RL_RESULTS.md).
+```powershell
+python -m src.agents.rl_agent.train --reward shaped --seed 0 --episodes 24000
 ```

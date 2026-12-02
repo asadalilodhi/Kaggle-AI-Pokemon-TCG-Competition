@@ -1,0 +1,5 @@
+,Random,Heuristic,Search,RL
+Random,0.5,0.0,0.03,0.03
+Heuristic,1.0,0.5,0.82,0.53
+Search,0.97,0.18,0.5,0.18
+RL,0.97,0.47,0.82,0.5
