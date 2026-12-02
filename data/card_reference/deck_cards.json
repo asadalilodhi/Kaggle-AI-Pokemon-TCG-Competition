@@ -1,0 +1,180 @@
+{
+  "deck_id": "ptcg_cabt_starter_v2",
+  "option_types": {
+    "NUMBER": 0,
+    "YES": 1,
+    "NO": 2,
+    "CARD": 3,
+    "TOOL_CARD": 4,
+    "ENERGY_CARD": 5,
+    "ENERGY": 6,
+    "PLAY": 7,
+    "ATTACH": 8,
+    "EVOLVE": 9,
+    "ABILITY": 10,
+    "DISCARD": 11,
+    "RETREAT": 12,
+    "ATTACK": 13,
+    "END": 14,
+    "SKILL": 15,
+    "SPECIAL_CONDITION": 16
+  },
+  "select_types": {
+    "MAIN": 0,
+    "CARD": 1,
+    "ENERGY": 4,
+    "SKILL": 5,
+    "COUNT": 8,
+    "YES_NO": 9
+  },
+  "select_contexts": {
+    "MAIN": 0,
+    "SETUP_ACTIVE": 1,
+    "SETUP_BENCH": 2,
+    "FORCE_SWITCH_OPPONENT": 3,
+    "PROMOTE_AFTER_KO": 4,
+    "SEARCH_DECK": 7,
+    "DISCARD_COST": 8,
+    "RECOVER_DISCARD": 22,
+    "PAY_ENERGY_COST": 30,
+    "CHOOSE_COUNT": 38,
+    "GO_FIRST_OR_SECOND": 41
+  },
+  "area_types": {
+    "DECK": 1,
+    "HAND": 2,
+    "DISCARD": 3,
+    "ACTIVE": 4,
+    "BENCH": 5,
+    "PRIZE": 6,
+    "STADIUM": 7,
+    "ENERGY": 8,
+    "TOOL": 9
+  },
+  "cards": {
+    "3": {
+      "role": "energy",
+      "name": "Basic Fighting Energy",
+      "deck_count": 33
+    },
+    "721": {
+      "role": "basic_pokemon",
+      "hp": 150,
+      "evolves_to": null,
+      "attacks": [1042, 1043],
+      "deck_count": 2
+    },
+    "722": {
+      "role": "basic_pokemon",
+      "hp": 90,
+      "evolves_to": 723,
+      "attacks": [1044, 1045],
+      "deck_count": 4
+    },
+    "723": {
+      "role": "evolution_pokemon",
+      "hp": 350,
+      "evolves_from": 722,
+      "attacks": [1046, 1047],
+      "deck_count": 4
+    },
+    "1092": {
+      "role": "trainer_search_trainer",
+      "is_supporter": false,
+      "searches": [1121, 1145, 1163, 1219, 1227, 1262],
+      "deck_count": 1
+    },
+    "1121": {
+      "role": "pokemon_search_discard2",
+      "is_supporter": false,
+      "searches": [721, 722, 723],
+      "discard_cost": 2,
+      "deck_count": 2
+    },
+    "1145": {
+      "role": "evolution_search",
+      "is_supporter": false,
+      "searches": [723],
+      "deck_count": 2
+    },
+    "1163": {
+      "role": "tool_defense_energy_recover",
+      "damage_reduction": 30,
+      "recovers_from_discard": [3],
+      "deck_count": 2
+    },
+    "1219": {
+      "role": "trainer_search_trainer",
+      "is_supporter": false,
+      "searches": [1092, 1121, 1145, 1163, 1219, 1227, 1262],
+      "deck_count": 4
+    },
+    "1227": {
+      "role": "draw_supporter",
+      "is_supporter": true,
+      "deck_count": 4
+    },
+    "1262": {
+      "role": "gust_supporter",
+      "is_supporter": true,
+      "deck_count": 2
+    }
+  },
+  "attacks": {
+    "1042": {
+      "pokemon_id": 721,
+      "energy_cost": 1,
+      "base_damage": 20,
+      "expected_damage": 40,
+      "stochastic": true,
+      "mills_deck": 0,
+      "discards_energy": false
+    },
+    "1043": {
+      "pokemon_id": 721,
+      "energy_cost": 3,
+      "base_damage": 130,
+      "expected_damage": 130,
+      "stochastic": false,
+      "mills_deck": 0,
+      "discards_energy": false
+    },
+    "1044": {
+      "pokemon_id": 722,
+      "energy_cost": 1,
+      "base_damage": 10,
+      "expected_damage": 10,
+      "stochastic": false,
+      "mills_deck": 0,
+      "discards_energy": false
+    },
+    "1045": {
+      "pokemon_id": 722,
+      "energy_cost": 2,
+      "base_damage": 30,
+      "expected_damage": 30,
+      "stochastic": false,
+      "mills_deck": 0,
+      "discards_energy": false
+    },
+    "1046": {
+      "pokemon_id": 723,
+      "energy_cost": 2,
+      "base_damage": 0,
+      "damage_per_milled_energy": 100,
+      "mills_deck": 6,
+      "stochastic": true,
+      "discards_energy": false
+    },
+    "1047": {
+      "pokemon_id": 723,
+      "energy_cost": 3,
+      "base_damage": 200,
+      "expected_damage": 200,
+      "stochastic": false,
+      "mills_deck": 0,
+      "discards_energy": true
+    }
+  }
+}
+

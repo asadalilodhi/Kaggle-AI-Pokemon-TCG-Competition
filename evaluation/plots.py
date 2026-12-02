@@ -8,11 +8,14 @@ import pandas as pd
 import seaborn as sns
 
 
-def plot_win_rate_heatmap(matrix_df: pd.DataFrame, output_path: str | Path = "evaluation/win_rates.png") -> None:
+def plot_win_rate_heatmap(
+    matrix_df: pd.DataFrame,
+    output_path: str | Path = "evaluation/win_rates.png",
+) -> None:
     """Plot and save a seaborn heatmap of the round-robin win-rate matrix."""
-    plt.figure(figsize=(6, 5))
+    plt.figure(figsize=(6.5, 5))
     sns.heatmap(matrix_df, annot=True, fmt=".2f", cmap="Blues", cbar=True, vmin=0.0, vmax=1.0)
-    plt.title("PTCG Agent Tournament: Win-Rate Matrix")
+    plt.title("PTCG Agent Tournament: Win-Rate Matrix (Row vs. Column)")
     plt.xlabel("Opponent Agent")
     plt.ylabel("Player Agent")
     plt.tight_layout()
@@ -24,15 +27,20 @@ def plot_win_rate_heatmap(matrix_df: pd.DataFrame, output_path: str | Path = "ev
     print(f"Heatmap saved to {out}")
 
 
-def plot_decision_times(time_dict: dict[str, list[float]], output_path: str | Path = "evaluation/inference_times.png") -> None:
-    """Plot bar chart of decision-time distributions across agents."""
+def plot_decision_times(
+    time_dict: dict[str, list[float]],
+    output_path: str | Path = "evaluation/inference_times.png",
+    unit_label: str = "ms",
+) -> None:
+    """Plot bar chart of per-move decision-time distributions across agents."""
     plt.figure(figsize=(7, 4))
     agents = list(time_dict.keys())
-    means = [np.mean(time_dict[a]) if time_dict[a] else 0.0 for a in agents]
-    stds = [np.std(time_dict[a]) if time_dict[a] else 0.0 for a in agents]
+    means = [float(np.mean(time_dict[a])) if time_dict[a] else 0.0 for a in agents]
+    stds = [float(np.std(time_dict[a])) if time_dict[a] else 0.0 for a in agents]
 
-    plt.bar(agents, means, yerr=stds, capsize=5, color=["gray", "teal", "coral", "slateblue"])
-    plt.ylabel("Average Inference Time (s)")
+    palette = ["gray", "teal", "coral", "slateblue"][: len(agents)]
+    plt.bar(agents, means, yerr=stds, capsize=5, color=palette)
+    plt.ylabel(f"Average Inference Time per Move ({unit_label})")
     plt.title("Decision-Time Trade-off per Agent Architecture")
     plt.tight_layout()
 
@@ -53,4 +61,3 @@ if __name__ == "__main__":
         columns=["Random", "Heuristic", "Search", "RL"],
     )
     plot_win_rate_heatmap(dummy_df)
-
