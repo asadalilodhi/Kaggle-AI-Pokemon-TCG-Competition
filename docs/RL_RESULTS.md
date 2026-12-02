@@ -37,7 +37,7 @@ No detectable difference: the 0.8-point gap is within noise (about +/-3 points p
 
 ## Limitations
 - The deployed model (shaped, seed 0, final) was chosen as the highest of 12 checkpoints on the 1,000-game test, so its 52.0% there is optimistic. The tournament games are fresh.
-- Checkpoints saved as "best" by the 300-game training evaluation did worse than final ones in 5 of 6 runs, so final checkpoints are used.
+- Checkpoints saved as "best" by the 300-game training evaluation did worse than final ones in all 6 runs against the heuristic (by 0.3 to 7 points), so final checkpoints are used.
 - The engine's shuffles and coin flips are not seeded; seeds control only the learner.
 - All games are mirror matches with one deck. The agent may not transfer to other Kaggle decks.
 - Option features include hand-coded expected damage, so this is not learning from raw observations alone.
