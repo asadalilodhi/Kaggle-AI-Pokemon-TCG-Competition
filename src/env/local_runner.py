@@ -5,8 +5,6 @@ import csv
 from pathlib import Path
 from typing import Any, Callable
 
-import kaggle_environments
-
 DEFAULT_DECK_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "deck.csv"
 
 
@@ -54,6 +52,8 @@ def run_local_match(
         dict: Match results containing winner (0, 1, or -1 for draw), rewards,
               step count, final prizes remaining, and status.
     """
+    import kaggle_environments  # lazy: slow import, not needed for training
+
     config: dict[str, Any] = {"bo": bo, "version": 2}
     if deck0 or deck1:
         d0 = deck0 or load_deck()
@@ -77,10 +77,12 @@ def run_local_match(
 
     # Extract remaining prize cards from the last recorded observation
     prizes_remaining = [6, 6]
+    turns = 0
     if env.steps:
         for idx in (0, 1):
             last_obs = env.steps[-1][idx].get("observation") or {}
             cur = last_obs.get("current") or {}
+            turns = max(turns, int(cur.get("turn") or 0))
             players = cur.get("players") or []
             if len(players) == 2:
                 prizes_remaining[0] = len(players[0].get("prize") or [])
@@ -91,6 +93,7 @@ def run_local_match(
         "winner": winner,
         "rewards": rewards,
         "steps": steps,
+        "turns": turns,
         "prizes_remaining": prizes_remaining,
         "status": [env.state[0].status, env.state[1].status],
     }
@@ -134,6 +137,7 @@ def run_bo3_match(
             "game": game_idx + 1,
             "winner": winner,
             "steps": result["steps"],
+            "turns": result["turns"],
             "prizes_remaining": prizes,
         })
 

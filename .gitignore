@@ -21,3 +21,6 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# RL training runs
+/runs/

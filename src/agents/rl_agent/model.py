@@ -1,39 +1,32 @@
-"""Deep Q-Network / Policy Network with invalid action masking (Member 3)."""
+"""Action-masked Q-network over (state, option) pairs."""
 from __future__ import annotations
 
 import torch
 import torch.nn as nn
 
+from .features import OPTION_DIM, STATE_DIM
+
 
 class MaskedDQN(nn.Module):
-    """Feedforward network with invalid action masking.
+    """Scores legal options only; illegal moves are never evaluated.
 
-    Inputs:
-        state_tensor: [batch_size, state_dim]
-        action_mask: [batch_size, max_actions] (1 for legal, 0 for illegal)
+    `state`:   [batch, STATE_DIM]
+    `options`: [total legal options, OPTION_DIM]
+    `owner`:   [total legal options], the batch row each option belongs to
+    Equivalent to masking a padded action tensor with -inf, without the padding.
     """
 
-    def __init__(self, state_dim: int = 15, max_actions: int = 32, hidden_dim: int = 128):
+    def __init__(self, hidden: int = 192):
         super().__init__()
-        self.state_dim = state_dim
-        self.max_actions = max_actions
+        self.state_in = nn.Linear(STATE_DIM, hidden)
+        self.option_in = nn.Linear(OPTION_DIM, hidden, bias=False)
+        self.mid = nn.Linear(hidden, hidden)
+        self.out = nn.Linear(hidden, 1)
 
-        self.net = nn.Sequential(
-            nn.Linear(state_dim, hidden_dim),
-            nn.ReLU(),
-            nn.Linear(hidden_dim, hidden_dim),
-            nn.ReLU(),
-            nn.Linear(hidden_dim, max_actions),
-        )
+    def forward(self, state: torch.Tensor, options: torch.Tensor, owner: torch.Tensor) -> torch.Tensor:
+        h = torch.relu(self.state_in(state)[owner] + self.option_in(options))
+        return self.out(torch.relu(self.mid(h))).squeeze(-1)
 
-    def forward(self, state: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
-        """Compute Q-values or logits with invalid action masking."""
-        raw_values = self.net(state)
-
-        if mask is not None:
-            # Set illegal actions to a very large negative value
-            masked_values = torch.where(mask > 0.5, raw_values, torch.tensor(-1e9, device=raw_values.device))
-            return masked_values
-
-        return raw_values
-
+    def export(self) -> dict:
+        """Weights as numpy arrays for torch-free inference."""
+        return {k.replace(".", "_"): v.detach().cpu().numpy().copy() for k, v in self.state_dict().items()}

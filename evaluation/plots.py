@@ -51,13 +51,27 @@ def plot_decision_times(
     print(f"Inference times plot saved to {out}")
 
 
+def plot_training_curves(runs_dir: str | Path = "runs", output_path: str | Path = "evaluation/rl_ablation.png") -> None:
+    """Sparse vs shaped reward: mean across seeds with min-max band."""
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+    panels = [("eval_heuristic", "Greedy win rate vs Heuristic"),
+              ("eval_random", "Greedy win rate vs Random"),
+              ("train_win_rate", "Training win rate (mixed opponents)")]
+    for reward, color in (("shaped", "teal"), ("sparse", "coral")):
+        logs = [pd.read_csv(p) for p in sorted(Path(runs_dir).glob(f"{reward}_seed*/log.csv"))]
+        if not logs:
+            continue
+        for ax, (col, title) in zip(axes, panels):
+            values = pd.concat([x.set_index("episode")[col] for x in logs], axis=1)
+            ax.plot(values.index, values.mean(axis=1), color=color, label=f"{reward} (n={len(logs)} seeds)")
+            ax.fill_between(values.index, values.min(axis=1), values.max(axis=1), color=color, alpha=0.2)
+            ax.set(title=title, xlabel="Training games", ylim=(0, 1))
+    axes[0].legend()
+    fig.tight_layout()
+    fig.savefig(output_path, dpi=200)
+    plt.close(fig)
+    print(f"Training curves saved to {output_path}")
+
+
 if __name__ == "__main__":
-    dummy_df = pd.DataFrame(
-        [[0.50, 0.20, 0.15, 0.10],
-         [0.80, 0.50, 0.45, 0.40],
-         [0.85, 0.55, 0.50, 0.48],
-         [0.90, 0.60, 0.52, 0.50]],
-        index=["Random", "Heuristic", "Search", "RL"],
-        columns=["Random", "Heuristic", "Search", "RL"],
-    )
-    plot_win_rate_heatmap(dummy_df)
+    plot_training_curves()

@@ -13,7 +13,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-AGENT_DIR = Path(__file__).resolve().parent
+# Kaggle exec()s this file without __file__; the code object keeps its path.
+AGENT_DIR = Path(sys._getframe().f_code.co_filename).resolve().parent
 if str(AGENT_DIR) not in sys.path:
     sys.path.insert(0, str(AGENT_DIR))
 
