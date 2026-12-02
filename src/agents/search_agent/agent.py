@@ -1,65 +1,110 @@
-"""Search-Based Planning Agent (Member 2).
-
-Implements short look-ahead rollouts with determinization for imperfect information:
-1. Samples plausible opponent hand/draw configurations.
-2. Simulates candidate action consequences.
-3. Scores resulting board states using the heuristic evaluation function.
-"""
 from __future__ import annotations
 
 import random
+import sys
+from pathlib import Path
 from typing import Any
 
-from src.env.local_runner import load_deck
-from src.parsing.state_extractor import extract_state_features
-from src.agents.heuristic_agent.agent import score_option
+from .determinization import load_deck
+
+SDK_PATH = (
+    Path(__file__).resolve().parents[3]
+    / "kaggle_data"
+    / "extracted"
+    / "sample_submission"
+    / "sample_submission"
+    / "sample_submission"
+)
+
+if SDK_PATH.exists():
+    sys.path.insert(0, str(SDK_PATH))
 
 _DECK = load_deck()
 
+NUM_SAMPLES = 3
+ROLLOUT_DEPTH = 5
 
-def evaluate_rollout(option: dict[str, Any], state: Any, num_samples: int = 5) -> float:
-    """Evaluate an action by sampling random outcomes and scoring state."""
-    base_score = score_option(option, state)
+STATS = {
+    "search_decisions": 0,
+    "fallback_decisions": 0,
+    "search_errors": 0
+}
 
-    # Stochastic rollout simulation: sample stochastic outcomes (card draws / coin flips)
-    simulated_outcomes = []
-    for _ in range(num_samples):
-        # Determinization: sample hypothetical opponent prize card / draw advantage
-        opp_hidden_threat = random.choice([0.0, 5.0, 10.0])
-        outcome_score = base_score - opp_hidden_threat
-        simulated_outcomes.append(outcome_score)
 
-    return float(sum(simulated_outcomes) / len(simulated_outcomes))
+def fallback_action(select):
+    options = select.get("option", [])
+
+    maximum = min(
+        select.get("maxCount", 1),
+        len(options)
+    )
+
+    return random.sample(range(len(options)), maximum)
+
+
+def can_search(obs):
+    state = obs.get("current")
+    select = obs.get("select")
+
+    if not state or not select:
+        return False
+
+    player = state["yourIndex"]
+
+    return (
+        state["turn"] >= 3
+        and state["result"] == -1
+        and select["type"] == 0
+        and select["minCount"] == 1
+        and select["maxCount"] == 1
+        and len(select["option"]) >= 2
+        and not state.get("looking")
+        and select.get("deck") is None
+        and all(
+            p["active"] and p["active"][0] is not None
+            for p in state["players"]
+        )
+        and all(
+            card is None
+            for p in state["players"]
+            for card in p["prize"]
+        )
+        and state["players"][1 - player]["hand"] is None
+    )
 
 
 def search_agent(obs: dict[str, Any]) -> list[int]:
-    """Search / Expectimax rollout agent for Pokémon TCG."""
+
     select = obs.get("select")
+
     if select is None:
-        return _DECK
+        return _DECK.copy()
 
-    options = select.get("option", [])
-    max_count = select.get("maxCount", 1)
+    if not can_search(obs):
+        STATS["fallback_decisions"] += 1
+        return fallback_action(select)
 
-    if not options or max_count <= 0:
-        return [0]
+    try:
+        from .rollout import evaluate_actions
 
-    state = extract_state_features(obs)
+        best_action, scores = evaluate_actions(
+            obs,
+            _DECK,
+            num_samples=NUM_SAMPLES,
+            depth=ROLLOUT_DEPTH
+        )
 
-    # Search rollouts across legal options
-    scored_candidates = []
-    for idx, opt in enumerate(options):
-        expected_val = evaluate_rollout(opt, state, num_samples=3)
-        scored_candidates.append((idx, expected_val))
+        STATS["search_decisions"] += 1
 
-    scored_candidates.sort(key=lambda x: x[1], reverse=True)
-    count = min(max_count, len(options))
-    return [idx for idx, _ in scored_candidates[:count]]
+        return [best_action]
 
+    except Exception as error:
 
-if __name__ == "__main__":
-    from src.env.local_runner import run_bo3_match
-    print("Testing Search Agent vs Random in Best-of-3...")
-    res = run_bo3_match(search_agent, "random")
-    print(f"Result: Winner P{res['bo3_winner']} with series score {res['series_score']}")
+        STATS["search_errors"] += 1
+        STATS["fallback_decisions"] += 1
 
+        print(
+            f"Search error: {type(error).__name__}: {error}"
+        )
+
+        return fallback_action(select)

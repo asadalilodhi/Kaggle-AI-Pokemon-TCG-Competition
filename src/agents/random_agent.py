@@ -15,17 +15,19 @@ def random_agent(obs: dict[str, Any]) -> list[int]:
         return _DECK
 
     options = select.get("option", [])
-    max_count = select.get("maxCount", 1)
+    min_count = int(select.get("minCount", 0))
+    max_count = int(select.get("maxCount", 1))
 
     if not options or max_count <= 0:
-        return [0]
+        return []
 
-    count = min(max_count, len(options))
-    return random.sample(range(len(options)), count)
+    low = min(min_count, len(options))
+    high = min(max_count, len(options))
+    count = random.randint(low, high)
+    return random.sample(range(len(options)), count) if count > 0 else []
 
 
 if __name__ == "__main__":
     from src.env.local_runner import run_local_match
     result = run_local_match(random_agent, "random")
     print("Random baseline self-play result:", result)
-

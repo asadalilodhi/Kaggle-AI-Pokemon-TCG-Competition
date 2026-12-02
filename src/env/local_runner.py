@@ -37,21 +37,24 @@ def run_local_match(
     agent1: str | Callable[[dict], list[int]],
     deck0: list[int] | None = None,
     deck1: list[int] | None = None,
+    bo: int = 1,
     debug: bool = False,
 ) -> dict[str, Any]:
-    """Run a single game between two agents.
+    """Run a local match between two agents using CABT v2.
 
     Args:
         agent0: First player (agent function or registered string like 'random').
         agent1: Second player.
         deck0: 60-card deck list for player 0.
         deck1: 60-card deck list for player 1.
+        bo: Number of rounds in the match (1 for single game, 3 for native Bo3).
         debug: Enable debug logging in kaggle_environments.
 
     Returns:
-        dict: Match results containing winner (0, 1, or -1 for draw), rewards, and step count.
+        dict: Match results containing winner (0, 1, or -1 for draw), rewards,
+              step count, final prizes remaining, and status.
     """
-    config = {}
+    config: dict[str, Any] = {"bo": bo, "version": 2}
     if deck0 or deck1:
         d0 = deck0 or load_deck()
         d1 = deck1 or load_deck()
@@ -72,10 +75,23 @@ def run_local_match(
     else:
         winner = -1
 
+    # Extract remaining prize cards from the last recorded observation
+    prizes_remaining = [6, 6]
+    if env.steps:
+        for idx in (0, 1):
+            last_obs = env.steps[-1][idx].get("observation") or {}
+            cur = last_obs.get("current") or {}
+            players = cur.get("players") or []
+            if len(players) == 2:
+                prizes_remaining[0] = len(players[0].get("prize") or [])
+                prizes_remaining[1] = len(players[1].get("prize") or [])
+                break
+
     return {
         "winner": winner,
         "rewards": rewards,
         "steps": steps,
+        "prizes_remaining": prizes_remaining,
         "status": [env.state[0].status, env.state[1].status],
     }
 
@@ -86,7 +102,7 @@ def run_bo3_match(
     deck0: list[int] | None = None,
     deck1: list[int] | None = None,
 ) -> dict[str, Any]:
-    """Run a Best-of-3 (Bo3) match, alternating starting order."""
+    """Run a Best-of-3 (Bo3) match of individual single games, alternating sides."""
     wins = [0, 0]
     draws = 0
     games = []
@@ -94,23 +110,32 @@ def run_bo3_match(
     for game_idx in range(3):
         # Alternate sides for game 2 to balance first-turn advantage
         if game_idx % 2 == 0:
-            result = run_local_match(agent0, agent1, deck0, deck1)
+            result = run_local_match(agent0, agent1, deck0, deck1, bo=1)
             p0_win = result["winner"] == 0
             p1_win = result["winner"] == 1
+            prizes = result["prizes_remaining"]
         else:
-            result = run_local_match(agent1, agent0, deck1, deck0)
+            result = run_local_match(agent1, agent0, deck1, deck0, bo=1)
             p0_win = result["winner"] == 1
             p1_win = result["winner"] == 0
+            prizes = [result["prizes_remaining"][1], result["prizes_remaining"][0]]
 
         if p0_win:
             wins[0] += 1
-            games.append({"game": game_idx + 1, "winner": 0, "steps": result["steps"]})
+            winner = 0
         elif p1_win:
             wins[1] += 1
-            games.append({"game": game_idx + 1, "winner": 1, "steps": result["steps"]})
+            winner = 1
         else:
             draws += 1
-            games.append({"game": game_idx + 1, "winner": -1, "steps": result["steps"]})
+            winner = -1
+
+        games.append({
+            "game": game_idx + 1,
+            "winner": winner,
+            "steps": result["steps"],
+            "prizes_remaining": prizes,
+        })
 
         # Early exit if a player clinches 2 wins
         if wins[0] == 2 or wins[1] == 2:
