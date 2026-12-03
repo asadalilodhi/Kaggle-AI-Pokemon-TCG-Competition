@@ -4,9 +4,9 @@ Runs Best-of-3 matchups between:
 - Random Baseline
 - Heuristic Agent (Member 1)
 - Search Agent (Member 2)
-- RL Agent (Member 3 — base architecture)
+- RL Agent (Member 3 — trained masked DQN)
 
-Measures exact win rates, average game steps, prize-card differential,
+Measures exact win rates, game length (turns and steps), prize-card differential,
 and average per-move inference latency (ms).
 """
 from __future__ import annotations
@@ -58,6 +58,7 @@ def run_round_robin_tournament(
     matrix = {a: {b: 0.0 for b in agent_names} for a in agent_names}
     move_times_ms: dict[str, list[float]] = {a: [] for a in agent_names}
     step_counts: dict[str, list[int]] = {a: [] for a in agent_names}
+    turn_counts: dict[str, list[int]] = {a: [] for a in agent_names}
     prize_diffs: dict[str, list[int]] = {a: [] for a in agent_names}
     overall_bo3_wins: dict[str, int] = {a: 0 for a in agent_names}
     overall_bo3_played: dict[str, int] = {a: 0 for a in agent_names}
@@ -82,23 +83,30 @@ def run_round_robin_tournament(
             wrapped_b = _timed_wrapper(AGENTS[name_b], move_times_ms[name_b])
 
             for m in range(matches_per_pair):
-                res = run_bo3_match(wrapped_a, wrapped_b)
+                # Swap series order every other match so neither agent always gets slot 0.
+                swapped = m % 2 == 1
+                res = run_bo3_match(wrapped_b, wrapped_a) if swapped else run_bo3_match(wrapped_a, wrapped_b)
 
                 for g in res["games"]:
                     step_counts[name_a].append(g["steps"])
                     step_counts[name_b].append(g["steps"])
-                    p0_rem, p1_rem = g["prizes_remaining"]
+                    turn_counts[name_a].append(g["turns"])
+                    turn_counts[name_b].append(g["turns"])
+                    p0_rem, p1_rem = g["prizes_remaining"][::-1] if swapped else g["prizes_remaining"]
                     # Prize differential = opponent prizes left - my prizes left
                     prize_diffs[name_a].append(p1_rem - p0_rem)
                     prize_diffs[name_b].append(p0_rem - p1_rem)
 
                 overall_bo3_played[name_a] += 1
                 overall_bo3_played[name_b] += 1
-                if res["bo3_winner"] == 0:
+                winner = res["bo3_winner"]
+                if swapped and winner >= 0:
+                    winner = 1 - winner
+                if winner == 0:
                     a_wins += 1
                     overall_bo3_wins[name_a] += 1
                     winner_label = name_a
-                elif res["bo3_winner"] == 1:
+                elif winner == 1:
                     b_wins += 1
                     overall_bo3_wins[name_b] += 1
                     winner_label = name_b
@@ -125,12 +133,15 @@ def run_round_robin_tournament(
         summary_rows.append({
             "Agent": name,
             "Bo3_WinRate_%": round(win_pct, 1),
+            "Avg_Turns": round(float(np.mean(turn_counts[name])), 1) if turn_counts[name] else 0.0,
             "Avg_Steps": round(avg_steps, 1),
             "Avg_Prize_Diff": round(avg_pdiff, 2),
             "Avg_Move_ms": round(avg_ms, 3),
         })
     summary_df = pd.DataFrame(summary_rows)
     print(summary_df.to_string(index=False))
+    df.to_csv("evaluation/win_rates.csv")
+    summary_df.to_csv("evaluation/summary.csv", index=False)
 
     total_search = SEARCH_STATS["search_decisions"]
     total_fb = SEARCH_STATS["fallback_decisions"]
