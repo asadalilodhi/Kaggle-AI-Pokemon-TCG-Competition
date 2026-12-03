@@ -1,0 +1,13 @@
+run,checkpoint,games,vs_heuristic,vs_random
+shaped_seed0,best,1000,0.45,0.916
+shaped_seed0,last,1000,0.52,0.95
+shaped_seed1,best,1000,0.464,0.916
+shaped_seed1,last,1000,0.491,0.923
+shaped_seed2,best,1000,0.493,0.929
+shaped_seed2,last,1000,0.5,0.931
+sparse_seed0,best,1000,0.469,0.92
+sparse_seed0,last,1000,0.503,0.921
+sparse_seed1,best,1000,0.474,0.92
+sparse_seed1,last,1000,0.507,0.937
+sparse_seed2,best,1000,0.476,0.931
+sparse_seed2,last,1000,0.479,0.915
